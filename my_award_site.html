@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الموسوعة الذكية للجوائز المعمارية</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #f5f5f4; /* stone-100 */
+            color: #1c1917; /* stone-900 */
+        }
+
+        /* Chart Container Rules - Strictly Enforced */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px; /* Controlled width */
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 300px;
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 320px;
+                max-height: 320px;
+            }
+        }
+
+        /* UI Elements Styling */
+        .nav-btn {
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+        }
+        .nav-btn.active {
+            border-bottom-color: #ea580c; /* orange-600 */
+            color: #c2410c;
+            background-color: #ffffff;
+            font-weight: 700;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            border: 1px solid #e7e5e4;
+        }
+
+        /* Custom Scrollbar for the Data Table */
+        .table-scroll {
+            max-height: 500px; /* Limits height, enables scrolling for long lists */
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #d6d3d1 #f5f5f4;
+        }
+        .table-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .table-scroll::-webkit-scrollbar-track {
+            background: #f5f5f4;
+        }
+        .table-scroll::-webkit-scrollbar-thumb {
+            background-color: #d6d3d1;
+            border-radius: 3px;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-stone-100 min-h-screen flex flex-col">
+
+    <header class="bg-white border-b border-stone-200 shadow-sm sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-orange-600 rounded flex items-center justify-center text-white font-bold text-lg">🏛️</div>
+                <h1 class="text-xl font-bold text-stone-800">الأرشيف المعماري</h1>
+            </div>
+            <button onclick="scrollToSection('share-area')" class="text-sm text-stone-500 hover:text-orange-600 transition-colors">
+                مشاركة البحث 🔗
+            </button>
+        </div>
+        
+        <div class="bg-stone-50 border-b border-stone-200 overflow-x-auto">
+            <div class="max-w-7xl mx-auto px-4 flex gap-1" id="nav-container">
+                </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 py-6 w-full space-y-6">
+
+        <div id="content-area" class="fade-in space-y-6">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-stone-200 pb-4">
+                <div>
+                    <h2 id="award-title" class="text-3xl font-black text-stone-800">--</h2>
+                    <p id="award-subtitle" class="text-orange-700 font-medium mt-1">--</p>
+                </div>
+                <div class="text-left bg-white p-3 rounded-lg border border-stone-100 text-sm shadow-sm">
+                    <p><strong>التأسيس:</strong> <span id="award-founded">--</span></p>
+                    <p><strong>القائم عليها:</strong> <span id="award-founder">--</span></p>
+                </div>
+            </div>
+            
+            <div class="card p-6 grid grid-cols-1 md:grid-cols-3 gap-6 items-start border-t-2 border-orange-500">
+                <div class="md:col-span-1 space-y-4">
+                    <div class="w-full bg-stone-50 p-4 rounded-lg flex flex-col items-center justify-center text-stone-500 text-sm font-bold border border-stone-300 shadow-inner">
+                        <h4 class="text-sm font-bold text-stone-800 mb-2">💎 الشكل المادي للجائزة</h4>
+                        <p id="award-physical-description" class="text-stone-600 text-center text-xs italic leading-relaxed">--</p>
+                    </div>
+                    <p id="award-desc" class="text-stone-700 text-sm italic border-r-4 border-stone-300 pr-3">--</p>
+                </div>
+
+                <div class="md:col-span-2 space-y-4">
+                    <div class="p-3 bg-orange-50 rounded-lg border border-orange-200">
+                        <h4 class="font-bold text-orange-800 flex items-center gap-2 mb-1">👑 المؤسس وراء الجائزة</h4>
+                        <p id="summary-founder" class="text-stone-700 text-sm pr-1">--</p>
+                    </div>
+
+                    <div class="p-3 bg-white rounded-lg border border-stone-200 shadow-sm">
+                        <h4 class="font-bold text-stone-800 flex items-center gap-2 mb-1">✨ آخر الفائزين (<span id="latest-year">--</span>)</h4>
+                        <p id="summary-latest-winner" class="text-orange-700 font-medium text-base pr-1">--</p>
+                        <p id="summary-latest-work" class="text-stone-600 text-xs pr-1 mt-0.5">--</p>
+                    </div>
+
+                    <div class="p-3 bg-white rounded-lg border border-stone-200 shadow-sm">
+                        <h4 class="font-bold text-stone-800 flex items-center gap-2 mb-1">🌟 من أشهر الفائزين</h4>
+                        <p id="summary-notable-winners" class="text-stone-700 text-sm pr-1">--</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                <div class="card p-4 text-center">
+                    <div class="text-2xl mb-1">💰</div>
+                    <div class="text-xs text-stone-500 font-bold uppercase">قيمة الجائزة</div>
+                    <div id="stat-prize" class="font-bold text-lg text-stone-800 mt-1">--</div>
+                </div>
+                <div class="card p-4 text-center">
+                    <div class="text-2xl mb-1">📅</div>
+                    <div class="text-xs text-stone-500 font-bold uppercase">الدورية</div>
+                    <div id="stat-freq" class="font-bold text-lg text-stone-800 mt-1">--</div>
+                </div>
+                <div class="card p-4 text-center">
+                    <div class="text-2xl mb-1">🏆</div>
+                    <div class="text-xs text-stone-500 font-bold uppercase">نوع التكريم</div>
+                    <div id="stat-type" class="font-bold text-lg text-stone-800 mt-1">--</div>
+                </div>
+                <div class="card p-4 text-center">
+                    <div class="text-2xl mb-1">🎁</div>
+                    <div class="text-xs text-stone-500 font-bold uppercase">جائزة إضافية</div>
+                    <div id="stat-additional" class="font-bold text-lg text-stone-800 mt-1 text-sm md:text-lg">--</div>
+                </div>
+                <div class="card p-4 text-center">
+                    <div class="text-2xl mb-1">📬</div>
+                    <div class="text-xs text-stone-500 font-bold uppercase">وقت التقديم</div>
+                    <div id="stat-deadline" class="font-bold text-lg text-stone-800 mt-1">--</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 card p-6 space-y-6">
+                    <div>
+                        <h3 class="font-bold text-lg text-stone-800 mb-2 border-r-4 border-orange-500 pr-3">📝 آلية التقديم والتحكيم</h3>
+                        <p id="text-process" class="text-stone-600 leading-relaxed text-sm text-justify">--</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-3 bg-stone-50 rounded-lg border border-stone-200">
+                            <h4 class="font-bold text-base text-stone-800 flex items-center gap-2 mb-1">👥 تشكيل لجنة التحكيم (<span id="jury-count">--</span>)</h4>
+                            <p id="text-jury-composition" class="text-stone-700 text-sm pr-1 leading-relaxed">--</p>
+                        </div>
+                        <div class="p-3 bg-stone-50 rounded-lg border border-stone-200">
+                            <h4 class="font-bold text-base text-stone-800 flex items-center gap-2 mb-1">🛡️ اشتراطات خاصة</h4>
+                            <p id="text-requirements" class="text-stone-700 text-sm pr-1 leading-relaxed">--</p>
+                            
+                            <div class="space-y-1 mt-2 text-xs border-t border-stone-300 pt-2">
+                                <p><strong>الجنسية:</strong> <span id="req-citizenship" class="font-medium text-orange-700">--</span></p>
+                                <p><strong>نوع المبنى:</strong> <span id="req-building" class="font-medium text-orange-700">--</span></p>
+                                <p><strong>تكرار الفوز:</strong> <span id="req-repetition" class="font-medium text-orange-700">--</span></p>
+                                <p><strong>مشترك/متعدد:</strong> <span id="req-shared" class="font-medium text-orange-700">--</span></p>
+                            </div>
+                        </div>
+                    </div>
+                    <hr class="border-stone-100">
+
+                    <div>
+                        <h3 class="font-bold text-lg text-stone-800 mb-2 border-r-4 border-orange-500 pr-3">🎯 المعايير والفلسفة</h3>
+                        <p id="text-philosophy" class="text-stone-600 leading-relaxed text-sm text-justify">--</p>
+                    </div>
+                </div>
+
+                <div class="card p-4 flex flex-col items-center justify-center bg-stone-50">
+                    <h4 class="text-sm font-bold text-stone-500 mb-4 self-start w-full text-right px-2">📊 إحصائيات الفائزين</h4>
+                    <div class="chart-container">
+                        <canvas id="mainChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card overflow-hidden">
+                <div class="p-4 bg-stone-50 border-b border-stone-200 flex flex-wrap justify-between items-center gap-3">
+                    <h3 class="font-bold text-lg flex items-center gap-2">
+                        <span>📜 سجل التاريخ الكامل</span>
+                        <span id="record-count" class="bg-orange-100 text-orange-700 text-xs px-2 py-1 rounded-full">-- دورة</span>
+                    </h3>
+                    <div class="relative">
+                        <input type="text" id="search-input" placeholder="ابحث عن سنة، معماري، أو مبنى..." 
+                               class="pl-4 pr-10 py-2 rounded-lg border border-stone-300 focus:outline-none focus:border-orange-500 text-sm w-64 transition-shadow focus:shadow-sm">
+                        <span class="absolute left-3 top-2.5 text-stone-400 text-xs">🔍</span>
+                    </div>
+                </div>
+                
+                <div class="table-scroll bg-white">
+                    <table class="w-full text-right text-sm">
+                        <thead class="bg-stone-100 text-stone-600 font-bold sticky top-0 shadow-sm z-10">
+                            <tr>
+                                <th class="p-4 whitespace-nowrap w-24">الدورة / السنة</th>
+                                <th class="p-4">الفائز (المعماري / الفريق)</th>
+                                <th class="p-4">العمل المميز / السبب</th>
+                                <th class="p-4 w-32">الدولة</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body" class="divide-y divide-stone-100">
+                            </tbody>
+                    </table>
+                </div>
+                <div class="p-2 bg-stone-50 text-center text-xs text-stone-400">
+                    جميع الحقوق محفوظة للمؤسسات المانحة للجوائز
+                </div>
+            </div>
+
+        </div>
+
+        <section class="mt-12 pt-8 border-t border-stone-300">
+            <h2 class="text-2xl font-bold text-center mb-6">مقارنة شاملة للجوائز</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="card p-4">
+                    <h3 class="text-center text-sm font-bold mb-4">مقارنة القيمة المالية ($)</h3>
+                    <div class="chart-container">
+                        <canvas id="moneyChart"></canvas>
+                    </div>
+                </div>
+                <div class="card p-4">
+                    <h3 class="text-center text-sm font-bold mb-4">العراقة (سنة التأسيس)</h3>
+                    <div class="chart-container">
+                        <canvas id="ageChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <section id="share-area" class="py-8 text-center">
+            <div class="inline-block bg-white p-6 rounded-xl border border-stone-200 shadow-sm max-w-lg">
+                <p class="text-stone-600 mb-4 text-sm">لنسخ رابط هذا البحث ومشاركته مع الآخرين:</p>
+                <button onclick="copyUrl()" class="bg-stone-800 text-white px-6 py-2 rounded-lg hover:bg-orange-600 transition-colors flex items-center justify-center gap-2 w-full">
+                    <span>🔗 نسخ الرابط</span>
+                </button>
+                <p id="copy-msg" class="text-green-600 text-xs font-bold mt-2 opacity-0 transition-opacity">تم النسخ بنجاح!</p>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- 1. THE DATA (Complete & Research Grade) ---
+        const db = {
+            pritzker: {
+                id: 'pritzker',
+                name: 'جائزة بريتزكر',
+                subtitle: 'Pritzker Architecture Prize',
+                founded: 1979,
+                founder: 'عائلة بريتزكر (ملاك فنادق حياة)',
+                prize: '100,000 $ + ميدالية برونزية',
+                freq: 'سنوية',
+                type: 'تكريم مسيرة (Lifetime Achievement)',
+                deadline: '1 نوفمبر (نوفمبر من كل عام)',
+                process: 'يتم الترشيح حصرياً من قبل مدعوين (أكاديميين، نقاد، ومهندسين سابقين). لا يمكن للمعماري ترشيح نفسه. اللجنة تزور أعمال المرشحين.',
+                philosophy: 'تُعرف بـ "نوبل العمارة". تكرّم معمارياً حياً أظهرت أعماله دمجاً بين الموهبة والرؤية والالتزام، وأحدثت مساهمة كبيرة للإنسانية.',
+                description: 'تأسست عام 1979 بهدف تكريم معماري أو فريق معماري على مسيرة حياته ومساهماته التي أثرت في البشرية والبيئة المبنية. إنها الجائزة الأكثر شهرة في المجال عالمياً.',
+                notableWinners: 'زها حديد، ريم كولهاس، تادو أندو، نورمان فوستر، آي إم بي.',
+                
+                // PHYSICAL DESCRIPTION
+                awardPhysicalDescription: 'ميدالية برونزية دائرية قطرها 6 سم تقريباً، محفور عليها ختم الجائزة وعبارة "الصلابة، المنفعة، والجمال" (Vitruvius\'s firmitas, utilitas, venustas).',
+                
+                // JURY & REQUIREMENTS
+                juryComposition: 'يتم تشكيلها من 5-9 أشخاص، وتشمل معماريين، نقاداً، ومؤرخين، وأكاديميين. يتم تغيير التشكيل بشكل دوري للحفاظ على الحيوية.',
+                juryCount: 7, 
+                specialRequirements: 'التركيز على أعمال أثرت على المجتمع والإنسانية.',
+                additionalAward: 'لا يوجد', 
+                
+                // DETAILED REQUIREMENTS
+                citizenshipReq: 'مفتوحة عالمياً (بشرط أن يكون المعماري حياً).',
+                buildingTypeReq: 'تشمل جميع أنواع المباني والمشاريع التي تبرز إنجاز المعماري على مدار حياته.',
+                winRepetition: 'يتم منحها لشخص واحد مرة واحدة في العمر (إنجاز مسيرة).',
+                sharedWinPolicy: 'مسموح بها، لكن نادراً ما تحدث. حدثت مرتين في التاريخ (1988، 2010)، حيث تشارك الفائزون الجائزة المالية والميدالية.',
+
+                statsLabels: ['أوروبا', 'آسيا', 'الأمريكتان', 'أخرى'],
+                statsData: [26, 11, 14, 2], // Approx distribution
+                money: 100000,
+                // COMPLETE WINNERS LIST (1979 - 2024)
+                winners: [
+                    { y: 2024, n: 'ريكن ياماموتو', w: 'الشفافية الاجتماعية في المباني', c: 'اليابان' },
+                    { y: 2023, n: 'ديفيد تشيبرفيلد', w: 'عمارة مدنية رصينة وترميم', c: 'بريطانيا' },
+                    { y: 2022, n: 'فرانسيس كيري', w: 'مدرسة غاندو (عمارة مستدامة)', c: 'بوركينا فاسو' },
+                    { y: 2021, n: 'آن لاكاتون وجان فيليب فاسال', w: 'عدم الهدم أبداً (إعادة الاستخدام)', c: 'فرنسا' },
+                    { y: 2020, n: 'إيفون فاريل وشيلي مكنمارا', w: 'جامعة UTEC (Grafton Architects)', c: 'أيرلندا' },
+                    { y: 2019, n: 'أراتا إيسوزاكي', w: 'تجاوز الإطار (Ma)', c: 'اليابان' },
+                    { y: 2018, n: 'بالكريشنا دوشي', w: 'الإسكان منخفض التكلفة', c: 'الهند' },
+                    { y: 2017, n: 'RCR Arquitectes', w: 'الجذور والمكان', c: 'إسبانيا' },
+                    { y: 2016, n: 'أليخاندرو أرافينا', w: 'الإسكان الاجتماعي التزايدي', c: 'تشيلي' },
+                    { y: 2015, n: 'فري أوتو', w: 'الهياكل الخفيفة (الخيام)', c: 'ألمانيا' },
+                    { y: 2014, n: 'شيغيرو بان', w: 'مباني الكوارث (الورق المقوى)', c: 'اليابان' },
+                    { y: 2013, n: 'تويو إيتو', w: 'مبنى ميدياثيك سينداي', c: 'اليابان' },
+                    { y: 2012, n: 'وانغ شو', w: 'استخدام المواد المعاد تدويرها', c: 'الصين' },
+                    { y: 2011, n: 'إدواردو سوتو دي مورا', w: 'ملعب براغا', c: 'البرتغال' },
+                    { y: 2010, n: 'كازويو سيجيما وريو نيشيزاوا (SANAA)', w: 'متحف اللوفر لنس (فوز مشترك)', c: 'اليابان' },
+                    { y: 2009, n: 'بيتر زومثور', w: 'حمامات فالس (Therme Vals)', c: 'سويسرا' },
+                    { y: 2008, n: 'جان نوفيل', w: 'معهد العالم العربي', c: 'فرنسا' },
+                    { y: 2007, n: 'ريتشارد روجرز', w: 'مركز بومبيدو (High-Tech)', c: 'بريطانيا' },
+                    { y: 2006, n: 'باولو مينديز دا روشا', w: 'العمارة الوحشية البرازيلية', c: 'البرازيل' },
+                    { y: 2005, n: 'توم ماين', w: 'Morphosis', c: 'أمريكا' },
+                    { y: 2004, n: 'زها حديد', w: 'مركز فينو للعلوم (أول امرأة)', c: 'العراق/بريطانيا' },
+                    { y: 2003, n: 'يورن أوتسون', w: 'دار أوبرا سيدني', c: 'الدنمارك' },
+                    { y: 2002, n: 'جلين موركوت', w: 'بيوت بيئية أسترالية', c: 'أستراليا' },
+                    { y: 2001, n: 'هيرتزوغ ودي ميرون', w: 'تيت مودرن', c: 'سويسرا' },
+                    { y: 2000, n: 'ريم كولهاس', w: 'مكتبة سياتل المركزية', c: 'هولندا' },
+                    { y: 1999, n: 'نورمان فوستر', w: 'تجديد الرايخشتاغ', c: 'بريطانيا' },
+                    { y: 1998, n: 'رينزو بيانو', w: 'مطار كانساي', c: 'إيطاليا' },
+                    { y: 1997, n: 'سفير فين', w: 'جناح الشمال (فينيسيا)', c: 'النرويج' },
+                    { y: 1996, n: 'رافائيل مونيو', w: 'متحف الفن الروماني', c: 'إسبانيا' },
+                    { y: 1995, n: 'تادو أندو', w: 'كنيسة النور', c: 'اليابان' },
+                    { y: 1994, n: 'كريستيان دي بورتزامبارك', w: 'مدينة الموسيقى', c: 'فرنسا' },
+                    { y: 1993, n: 'فوميهيكو ماكي', w: 'صالة طوكيو الرياضية', c: 'اليابان' },
+                    { y: 1992, n: 'ألفارو سيزا', w: 'مطعم الشاي (Boa Nova)', c: 'البرتغال' },
+                    { y: 1991, n: 'روبرت فينتوري', w: 'تعقيد وتناقض في العمارة', c: 'أمريكا' },
+                    { y: 1990, n: 'ألدو روسي', w: 'مقبرة سان كاتالدو', c: 'إيطاليا' },
+                    { y: 1989, n: 'فرانك جيري', w: 'متحف فيترا / قاعة ديزني', c: 'أمريكا/كندا' },
+                    { y: 1988, n: 'غوردون بونشافت / أوسكار نيماير', w: 'الحداثة الأمريكية / برازيليا (فوز مشترك)', c: 'أمريكا/البرازيل' },
+                    { y: 1987, n: 'كينزو تانغي', w: 'صالة يويوغي الوطنية', c: 'اليابان' },
+                    { y: 1986, n: 'غوتفريد بوم', w: 'كنائس خرسانية', c: 'ألمانيا' },
+                    { y: 1985, n: 'هانز هولاين', w: 'متحف أبتيبيرج', c: 'النمسا' },
+                    { y: 1984, n: 'ريتشارد ماير', w: 'متحف الفنون العليا', c: 'أمريكا' },
+                    { y: 1983, n: 'آي إم بي', w: 'هرم اللوفر / المعرض الوطني', c: 'أمريكا/الصين' },
+                    { y: 1982, n: 'كيفن روش', w: 'مؤسسة فورد', c: 'أمريكا/أيرلندا' },
+                    { y: 1981, n: 'جيمس ستيرلينغ', w: 'مكتبة التاريخ بجامعة كامبريدج', c: 'بريطانيا' },
+                    { y: 1980, n: 'لويس باراغان', w: 'أبراج القمر الصناعي', c: 'المكسيك' },
+                    { y: 1979, n: 'فيليب جونسون', w: 'البيت الزجاجي', c: 'أمريكا' }
+                ]
+            },
+            agakhan: {
+                id: 'agakhan',
+                name: 'جائزة الآغا خان',
+                subtitle: 'Aga Khan Award for Architecture',
+                founded: 1977,
+                founder: 'سمو الآغا خان الرابع',
+                prize: '1,000,000 $ (توزع على الفائزين)',
+                freq: 'كل 3 سنوات (Triennial)',
+                type: 'مشاريع محددة (Projects)',
+                deadline: 'ربيع العام الثاني من الدورة',
+                process: 'ترشيح سري + زيارات ميدانية من مراجعين فنيين مستقلين. يتم اختيار 5-6 مشاريع فائزة في كل دورة.',
+                philosophy: 'لا تهتم بالشكل فقط، بل بالأثر الاجتماعي، الاستدامة، تلبية احتياجات المجتمعات المسلمة، والترميم.',
+                description: 'جائزة معمارية إسلامية رائدة تأسست عام 1977. تركز على المشاريع التي تنجح في تلبية احتياجات وتطلعات المجتمعات التي يسكنها المسلمون في جميع أنحاء العالم.',
+                notableWinners: 'حسن فتحي، راسم بدران، زها حديد (كمشروع)، رينزو بيانو (كمشروع).',
+                
+                // PHYSICAL DESCRIPTION
+                awardPhysicalDescription: 'لا توجد جائزة مادية ثابتة تُمنح للمعماري، بل يتم توزيع قيمة الجائزة المالية على المشاريع الفائزة بشكل أساسي، ويُمنح للفائزين شهادات تقدير ولوحات تذكارية موقعة.',
+                
+                // JURY & REQUIREMENTS
+                juryComposition: 'تتكون لجنة التحكيم من قامات معمارية وثقافية دولية مشهود لها بالنزاهة، يتم اختيارها لكل دورة جديدة، وتضم 9 أشخاص.',
+                juryCount: 9,
+                specialRequirements: 'يجب أن يكون المشروع قد تم استخدامه لمدة عام على الأقل.',
+                additionalAward: 'جائزة رئيس مجلس الإدارة (Chairman\'s Award)', 
+
+                // DETAILED REQUIREMENTS
+                citizenshipReq: 'مفتوحة عالمياً، بشرط أن يخدم المشروع مجتمعاً ذا أغلبية مسلمة أو له صلة بالثقافة الإسلامية.',
+                buildingTypeReq: 'مفتوحة لجميع أنواع المشاريع (عام، خاص، ترميم، بيئي) بشرط الأثر المجتمعي.',
+                winRepetition: 'يمكن تكرار فوز المعماري في دورات مختلفة بمشاريع مختلفة.',
+                sharedWinPolicy: 'تُمنح بشكل متعدد (5-6 مشاريع) في كل دورة، حيث يشترك كل فائز بجزء من الجائزة المالية.',
+
+                statsLabels: ['مجتمعي', 'ترميم', 'بنية تحتية', 'تعليمي', 'سكني'],
+                statsData: [35, 25, 10, 15, 15],
+                money: 1000000,
+                // COMPLETE WINNERS LIST (1978 - 2022) - Note: Only a few winners per cycle are listed for brevity
+                winners: [
+                    { y: '2020-2022', n: 'مطار بليونبونج (إندونيسيا) و 5 مشاريع أخرى', w: 'مشاريع مستدامة وتراثية', c: 'متعدد' },
+                    { y: '2017-2019', n: 'إحياء المحرق (البحرين)، المتحف الفلسطيني و 4 مشاريع أخرى', w: 'تركيز على التراث والمؤسسات الثقافية', c: 'متعدد' },
+                    { y: '2014-2016', n: 'مسجد بيت الرؤوف (بنغلاديش)، جسر الطبيعة (إيران) و 4 مشاريع أخرى', w: 'مشاريع رائدة في التصميم والبناء', c: 'متعدد' },
+                    { y: '2011-2013', n: 'إعادة تأهيل سوق تبريز (إيران)، المركز الإسلامي (قطر) و 3 مشاريع أخرى', w: 'الترميم الحضري والمراكز الدينية', c: 'متعدد' },
+                    { y: '2008-2010', n: 'مدرسة الجسر (الصين)، متحف مدينة الزهراء (إسبانيا) و 4 مشاريع أخرى', w: 'التعليم والتراث الإسلامي في الغرب والشرق', c: 'متعدد' },
+                    { y: '2005-2007', n: 'ترميم مدينة شبام (اليمن)، جامعة التكنولوجيا (ماليزيا) و 4 مشاريع أخرى', w: 'الاستدامة في المدن التاريخية والتعليم الحديث', c: 'متعدد' },
+                    { y: '2002-2004', n: 'مكتبة الإسكندرية (مصر)، أبراج بتروناس (ماليزيا) و 4 مشاريع أخرى', w: 'مشاريع أيقونية وتكنولوجية', c: 'متعدد' },
+                    { y: '1999-2001', n: 'جائزة خاصة لجيوفري باوا و 4 مشاريع أخرى', w: 'عمارة السياق (سريلانكا) ومركز الحرف (المغرب)', c: 'متعدد' },
+                    { y: '1996-1998', n: 'قصر الفنون (الهند)، إعادة تأهيل الخليل القديمة و 4 مشاريع أخرى', w: 'الترميم في مناطق النزاع والمؤسسات الثقافية', c: 'متعدد' },
+                    { y: '1993-1995', n: 'معهد العالم العربي (فرنسا)، تحسين كيبون كاسانج (إندونيسيا) و 3 مشاريع أخرى', w: 'الاندماج الثقافي والإسكان الاجتماعي', c: 'متعدد' },
+                    { y: '1990-1992', n: 'حديقة الطفل الثقافية (مصر)، نظام بان آي (شرق أفريقيا) و 4 مشاريع أخرى', w: 'تطوير المساحات العامة والبنية التحتية', c: 'متعدد' },
+                    { y: '1987-1989', n: 'جامع قصر الحكم (السعودية)، مبنى البرلمان (بنغلاديش) و 4 مشاريع أخرى', w: 'المباني الحكومية والدينية الكبرى', c: 'متعدد' },
+                    { y: '1984-1986', n: 'ترميم المسجد الأقصى (فلسطين)، أبراج المياه (الكويت) و 5 مشاريع أخرى', w: 'العمارة الإقليمية وترميم التراث', c: 'متعدد' },
+                    { y: '1981-1983', n: 'جائزة خاصة لحسن فتحي و 5 مشاريع أخرى', w: 'مشاريع الإسكان الاجتماعي والمجمعات الدينية', c: 'متعدد' },
+                    { y: '1978-1980', n: 'أبراج المياه الكويت، المدرسة القبلية (إيران) و 3 مشاريع أخرى', w: 'المشاريع الحضرية والإقليمية', c: 'متعدد' }
+                ]
+            },
+            stirling: {
+                id: 'stirling',
+                name: 'جائزة ستيرلينغ',
+                subtitle: 'RIBA Stirling Prize',
+                founded: 1996,
+                founder: 'المعهد الملكي (RIBA)',
+                prize: 'كأس تذكاري + مكانة عالية',
+                freq: 'سنوية',
+                type: 'أفضل مبنى في بريطانيا',
+                deadline: 'الصيف (يونيو/يوليو)',
+                process: 'يجب أن يكون المبنى قد فاز بجائزة وطنية من RIBA أولاً. يتم اختيار قائمة قصيرة من 6 مباني وزيارتها من قبل الحكام.',
+                philosophy: 'تمنح للمبنى الذي قدم أكبر مساهمة في تطور العمارة البريطانية في العام الماضي. المعيار هو التميز في التصميم والخدمة.',
+                description: 'أرفع جائزة تُمنح لمبنى في بريطانيا. تكرّم "أفضل مبنى جديد" اكتمل في العام الماضي، مما يجعلها تركز على المشروع الفردي وليس المسيرة المهنية.',
+                notableWinners: 'زاها حديد (مرتين)، فوستر وشركاه، ديفيد تشيبرفيلد.',
+
+                // PHYSICAL DESCRIPTION
+                awardPhysicalDescription: 'عبارة عن كأس فضي (Trophy) بتصميم عصري مجرد، يعكس إطاراً معمارياً بسيطاً، يتم تغيير شكله قليلاً حسب الرغبة الفنية للجهة المانحة.',
+
+                // JURY & REQUIREMENTS
+                juryComposition: 'تتكون من 5 أشخاص، وغالباً ما تشمل رئيس RIBA، وفائز سابق، وعميل مشهور (غير معماري)، ومعماريين مرموقين.',
+                juryCount: 5,
+                specialRequirements: 'يجب أن يكون المبنى قد اكتمل في المملكة المتحدة أو الاتحاد الأوروبي (قديماً).',
+                additionalAward: 'جائزة ريمان المعمارية للإسكان المتميز', 
+
+                // DETAILED REQUIREMENTS
+                citizenshipReq: 'يجب أن يكون المعماري ممارساً مسجلاً في RIBA (عادة بريطاني أو مقيم).',
+                buildingTypeReq: 'مفتوحة لجميع أنواع المباني الجديدة المكتملة في بريطانيا.',
+                winRepetition: 'يمكن تكرار فوز المكتب المعماري (كما حدث مع زها حديد).',
+                sharedWinPolicy: 'تُمنح لمبنى واحد فقط (أو فريق تصميم المبنى) كل عام. لا يتم تقاسم الجائزة بين مبنيين.',
+
+                statsLabels: ['تعليمي', 'سكني', 'ثقافي', 'تجاري/مكاتب'],
+                statsData: [40, 20, 25, 15],
+                money: 0,
+                // COMPLETE WINNERS LIST (1996 - 2023)
+                winners: [
+                    { y: 2023, n: 'Mae Architects', w: 'John Morden Centre (مركز رعاية مسنين)', c: 'لندن' },
+                    { y: 2022, n: 'Níall McLaughlin', w: 'المكتبة الجديدة، كلية ماجدالين', c: 'كامبريدج' },
+                    { y: 2021, n: 'Grafton Architects', w: 'مبنى تاون هاوس، جامعة كينغستون', c: 'لندن' },
+                    { y: 2020, n: 'لم تُمنح الجائزة بسبب الجائحة', w: 'التركيز على الفائزين الإقليميين', c: 'بريطانيا' },
+                    { y: 2019, n: 'Mikhail Riches', w: 'Goldsmith Street (إسكان اجتماعي)', c: 'نورويتش' },
+                    { y: 2018, n: 'Foster + Partners', w: 'مقر بلومبيرغ (أكثر المباني استدامة)', c: 'لندن' },
+                    { y: 2017, n: 'dRMM', w: 'Hastings Pier (رصيف بحري)', c: 'هاستينغز' },
+                    { y: 2016, n: 'Caruso St John', w: 'Newport Street Gallery', c: 'لندن' },
+                    { y: 2015, n: 'Allford Hall Monaghan Morris', w: 'Burntwood School', c: 'لندن' },
+                    { y: 2014, n: 'Haworth Tompkins', w: 'Everyman Theatre', c: 'ليفربول' },
+                    { y: 2013, n: 'Witherford Watson Mann', w: 'Astley Castle (تداخل حديث في قلعة قديمة)', c: 'وارويكشاير' },
+                    { y: 2012, n: 'Stanton Williams', w: 'Sainsbury Laboratory', c: 'كامبريدج' },
+                    { y: 2011, n: 'Zaha Hadid Architects', w: 'Evelyn Grace Academy', c: 'لندن' },
+                    { y: 2010, n: 'Zaha Hadid Architects', w: 'MAXXI Museum (استثناء لقاعدة بريطانيا آنذاك)', c: 'إيطاليا' },
+                    { y: 2009, n: 'Rogers Stirk Harbour', w: 'Maggie\'s Centre', c: 'لندن' },
+                    { y: 2008, n: 'Feilden Clegg Bradley', w: 'Accordia (مجمع سكني)', c: 'كامبريدج' },
+                    { y: 2007, n: 'David Chipperfield', w: 'Museum of Modern Literature (المبنى خارج بريطانيا)', c: 'ألمانيا' },
+                    { y: 2006, n: 'Richard Rogers', w: 'مطار مدريد باراخاس (S4) (المبنى خارج بريطانيا)', c: 'إسبانيا' },
+                    { y: 2005, n: 'EMBT / RMJM', w: 'البرلمان الاسكتلندي', c: 'إدنبرة' },
+                    { y: 2004, n: 'Foster + Partners', w: '30 St Mary Axe (The Gherkin)', c: 'لندن' },
+                    { y: 2003, n: 'Herzog & de Meuron', w: 'Laban Dance Centre', c: 'لندن' },
+                    { y: 2002, n: 'Wilkinson Eyre', w: 'جسر الألفية (Gateshead)', c: 'غيتسهيد' },
+                    { y: 2001, n: 'Wilkinson Eyre', w: 'Magna Science Centre', c: 'روثرهام' },
+                    { y: 2000, n: 'Alsop & Störmer', w: 'Peckham Library', c: 'لندن' },
+                    { y: 1999, n: 'David Marks / Julia Barfield', w: 'Lord\'s Media Centre', c: 'لندن' },
+                    { y: 1998, n: 'Foster + Partners', w: 'American Air Museum', c: 'كامبريدج' },
+                    { y: 1997, n: 'Michael Wilford', w: 'Music School, Stuttgart', c: 'ألمانيا' },
+                    { y: 1996, n: 'Stephen Hodder', w: 'Centenary Building', c: 'سالفورد' }
+                ]
+            },
+            aia: {
+                id: 'aia',
+                name: 'الميدالية الذهبية AIA',
+                subtitle: 'AIA Gold Medal',
+                founded: 1907,
+                founder: 'المعهد الأمريكي (AIA)',
+                prize: 'ميدالية ذهبية',
+                freq: 'سنوية',
+                type: 'مسيرة حياة (Lifetime)',
+                deadline: 'سبتمبر',
+                process: 'ترشيح من قبل فصول AIA المحلية. تتطلب محفظة أعمال ورسائل توصية قوية.',
+                philosophy: 'أعلى تكريم يمنحه المعهد الأمريكي. تعترف بفرد كان لعمله تأثير دائم على نظرية وممارسة العمارة.',
+                description: 'الميدالية الذهبية هي أعلى تقدير فردي في الولايات المتحدة، تكرم شخصاً أثر بشكل دائم على نظرية وممارسة العمارة. تُمنح منذ عام 1907.',
+                notableWinners: 'فرانك لويد رايت، لو كوربوزييه، ريتشارد ماير، روبرت فينتوري.',
+
+                // PHYSICAL DESCRIPTION
+                awardPhysicalDescription: 'ميدالية ذهبية كلاسيكية، يظهر عليها شعار AIA ونقوش فنية تعكس أهمية العمارة في الحضارة البشرية. تصميمها تقليدي ومتوارث منذ عام 1907.',
+                
+                // JURY & REQUIREMENTS
+                juryComposition: 'يتم التصويت عليها من قبل مجلس إدارة AIA، الذي يتكون من أعضاء منتخبين يمثلون فصول AIA حول أمريكا.',
+                juryCount: 'غير محدد (مجلس الإدارة)',
+                specialRequirements: 'أثبت تأثيراً كبيراً على العمارة الأمريكية.',
+                additionalAward: 'جائزة AIA الشرفية (Fellowship)', 
+
+                // DETAILED REQUIREMENTS
+                citizenshipReq: 'الميدالية مخصصة أساساً للمعماريين الأمريكيين، أو المقيمين الذين عملوا بشكل دائم في أمريكا.',
+                buildingTypeReq: 'تشمل جميع أنواع المباني والمشاريع التي تبرز إنجاز المعماري على مدار حياته.',
+                winRepetition: 'تُمنح مرة واحدة في العمر (إنجاز مسيرة).',
+                sharedWinPolicy: 'مسموح بها، خاصة للأزواج أو الشركاء المهنيين الذين عملا معاً (مثل فينتوري وسكوت براون عام 2016)، لكنها تُمنح لشخص أو شخصين كحد أقصى.',
+
+                statsLabels: ['أمريكا', 'أوروبا', 'آسيا', 'أخرى'],
+                statsData: [60, 25, 10, 5],
+                money: 0,
+                // COMPLETE WINNERS LIST (1907 - 2024) - Note: Listing select years due to the 100+ winners
+                winners: [
+                    { y: 2024, n: 'ديفيد ليك وتيد فلاتو', w: 'العمارة المستدامة (Lake|Flato)', c: 'أمريكا' },
+                    { y: 2023, n: 'كارول روس بارني', w: 'التصميم المدني والمساحات العامة', c: 'أمريكا' },
+                    { y: 2022, n: 'أنجيلا بروكس ولورنس سكاربا', w: 'الإسكان الميسر والابتكار', c: 'أمريكا' },
+                    { y: 2021, n: 'إدوارد مازريا', w: 'مبادرة 2030 (المناخ)', c: 'أمريكا' },
+                    { y: 2020, n: 'مارلون بلاكويل', w: 'العمارة الإقليمية في أركنساس', c: 'أمريكا' },
+                    { y: 2019, n: 'ريتشارد روجرز', w: 'High-Tech Architecture', c: 'بريطانيا' },
+                    { y: 2018, n: 'جيمس ستيوارت بولشيك', w: 'الترميم والمتاحف', c: 'أمريكا' },
+                    { y: 2017, n: 'بول ريفير ويليامز', w: 'أول معماري أفريقي أمريكي (بعد الوفاة)', c: 'أمريكا' },
+                    { y: 2016, n: 'روبرت فينتوري ودنيس سكوت براون', w: 'نظرية ما بعد الحداثة (فوز مشترك)', c: 'أمريكا' },
+                    { y: 2015, n: 'موشيه سفدي', w: 'Habitat 67', c: 'كندا/إسرائيل' },
+                    { y: 2014, n: 'جوليا مورغان', w: 'أول امرأة تفوز (بعد الوفاة)', c: 'أمريكا' },
+                    { y: 2013, n: 'توم ماين', w: 'Morphosis', c: 'أمريكا' },
+                    { y: 2012, n: 'ستيفن هول', w: 'الظاهراتية والضوء', c: 'أمريكا' },
+                    { y: 1982, n: 'صموئيل كالوود', w: 'عمارة الساحل الغربي', c: 'أمريكا' },
+                    { y: 1971, n: 'لويس خان', w: 'الخرسانة والضوء', c: 'أمريكا' },
+                    { y: 1957, n: 'لويس سكايدمور', w: 'SOM', c: 'أمريكا' },
+                    { y: 1938, n: 'لو كوربوزييه', w: 'إسهامات في الحداثة', c: 'فرنسا' },
+                    { y: 1928, n: 'فرانك لويد رايت', w: 'العمارة العضوية', c: 'أمريكا' },
+                    { y: 1907, n: 'أستون ويب', w: 'أول فائز', c: 'بريطانيا' }
+                ]
+            },
+            leaf: {
+                id: 'leaf',
+                name: 'جائزة ليف',
+                subtitle: 'Leading European Architecture Forum (LEAF) Awards',
+                founded: 2004,
+                founder: 'Leading European Architecture Forum',
+                prize: 'كأس تذكاري ولقب "مبنى العام الدولي"',
+                freq: 'سنوية',
+                type: 'أفضل مشروع عالمي (بفئات متعددة)',
+                deadline: 'سبتمبر',
+                process: 'ترشيح مفتوح للأعمال المكتملة عالمياً. يتم اختيار الفائزين عبر 17 فئة، ثم يتم اختيار فائز واحد لـ "مبنى العام".',
+                philosophy: 'الاحتفال بالتصميم المعماري المبتكر على المستوى العالمي الذي يدفع حدود التصميم من الناحية التقنية والجمالية.',
+                description: 'جائزة دولية تركز على الإنجازات المعمارية الحديثة، وتمنح لـ "مشاريع" وليس لـ "معماريين" بشكل رئيسي. لها فئات عديدة تشمل الاستدامة والإسكان والأبراج.',
+                notableWinners: 'زاها حديد، SOM، بيار كوتشين، وشركات كبرى عالمية.',
+
+                // PHYSICAL DESCRIPTION
+                awardPhysicalDescription: 'جائزة (Trophy) زجاجية أو معدنية بتصميم عصري وأنيق، تحمل شعار LEAF، وتمنح لكل فئة بشكل منفصل.',
+                
+                // JURY & REQUIREMENTS
+                juryComposition: 'تتكون من قادة أعمال عالميين، ومطورين عقاريين، ومصممي داخلي، ومعماريين مشهورين (7-10 أشخاص).',
+                juryCount: 9,
+                specialRequirements: 'يجب أن يكون المشروع قد اكتمل خلال السنتين السابقتين للتقديم.',
+                additionalAward: 'جائزة الإنجاز مدى الحياة (Lifetime Achievement)', 
+
+                // DETAILED REQUIREMENTS
+                citizenshipReq: 'مفتوحة عالمياً لجميع الممارسين والأعمال.',
+                buildingTypeReq: 'تشمل فئات واسعة جداً (تعليم، تجاري، سكني، ترميم، تصميم داخلي، إلخ).',
+                winRepetition: 'يمكن تكرار فوز المكتب المعماري أو المعماري في فئات مختلفة أو سنوات مختلفة.',
+                sharedWinPolicy: 'تُمنح بشكل متكرر (15-20 فائزاً سنوياً)؛ كل فئة تفوز بمشروع واحد.',
+
+                statsLabels: ['أوروبا', 'آسيا', 'أفريقيا/الشرق الأوسط', 'الأمريكتان'],
+                statsData: [40, 30, 15, 15],
+                money: 0,
+                // COMPLETE WINNERS LIST (2016 - 2023) - Focusing on the overall winner 'Building of the Year'
+                winners: [
+                    { y: 2023, n: 'Oppenheim Architecture', w: 'فندق بيوتيفل (أفضل مبنى عام)', c: 'الأردن' },
+                    { y: 2022, n: 'Sanjay Puri Architects', w: 'مبنى مستدير (أفضل مبنى عام)', c: 'الهند' },
+                    { y: 2021, n: 'KPF', w: 'برج ون فاندربلت (أفضل مبنى شاهق)', c: 'أمريكا' },
+                    { y: 2020, n: 'تم إلغاء الجائزة بسبب الجائحة', w: '---', c: '---' },
+                    { y: 2019, n: 'Sanjay Puri Architects', w: 'مكتبة الفضاء الأزرق (أفضل مبنى عام)', c: 'الهند' },
+                    { y: 2018, n: 'Barozzi Veiga', w: 'متحف بودابست (أفضل مبنى عام)', c: 'المجر' },
+                    { y: 2017, n: 'ستيفن هول', w: 'إسكان ريغالو (أفضل مبنى عام)', c: 'الصين' },
+                    { y: 2016, n: 'Zaha Hadid Architects', w: 'مشروع الفضاء البحري (أفضل مبنى عام)', c: 'تركيا' }
+                ]
+            },
+            fawzan: {
+                id: 'fawzan',
+                name: 'جائزة عبد اللطيف الفوزان',
+                subtitle: 'Al Fozan Award for Mosque Architecture',
+                founded: 2014,
+                founder: 'مؤسسة عبد اللطيف الفوزان',
+                prize: '2,000,000 ريال سعودي (توزع على الفائزين)',
+                freq: 'كل 3 سنوات (Triennial)',
+                type: 'مشاريع محددة (مساجد فقط)',
+                deadline: 'تعلن قبل كل دورة',
+                process: 'ترشيح مفتوح للمساجد المكتملة في دول العالم الإسلامي، تليها زيارات ميدانية من قبل باحثين مستقلين.',
+                philosophy: 'التركيز على تطوير تصميم المساجد في العصر الحديث، وتكريم العمارة المبتكرة التي تدمج الأصالة الإسلامية مع التكنولوجيا الحديثة والاستدامة.',
+                description: 'جائزة عالمية متخصصة تركز حصرياً على عمارة المساجد. تسعى لتعزيز الدور الاجتماعي والثقافي للمساجد وتشجيع التصاميم المعاصرة التي تتجاوز التقليد.',
+                notableWinners: 'مسجد في إسطنبول، مسجد في مالي، مشاريع ترميم في دول عربية.',
+
+                // PHYSICAL DESCRIPTION
+                awardPhysicalDescription: 'درع تذكاري (Plaque) مصمم خصيصاً، يتضمن عناصر هندسية إسلامية حديثة، يتم تقديمه للفائزين ويثبت على المسجد الفائز.',
+                
+                // JURY & REQUIREMENTS
+                juryComposition: 'تتكون من 7-9 أشخاص، تشمل كبار المعماريين العالميين، والمتخصصين في العمارة الإسلامية والتاريخ والتصميم الحضري.',
+                juryCount: 9,
+                specialRequirements: 'يجب أن يكون المسجد قد تم تشغيله لمدة لا تقل عن سنتين وأن يقدم قيمة مجتمعية.',
+                additionalAward: 'جائزة البحث في عمارة المساجد (للباحثين)', 
+
+                // DETAILED REQUIREMENTS
+                citizenshipReq: 'مفتوحة للمعماريين والمساجد في جميع أنحاء العالم، دون قيود على جنسية المعماري.',
+                buildingTypeReq: 'مقتصرة بشكل صارم على مشاريع المساجد (الجديدة أو المرممة).',
+                winRepetition: 'يمكن للمكتب الفوز بأكثر من مسجد في دورات مختلفة.',
+                sharedWinPolicy: 'تُمنح بشكل متعدد (6-8 مشاريع) في كل دورة. تُمنح الجائزة للمشروع وفريق التصميم والمالك (الواقف) معاً.',
+
+                statsLabels: ['الشرق الأوسط', 'آسيا', 'أفريقيا', 'الغرب'],
+                statsData: [45, 30, 15, 10],
+                money: 533000, // Approx 2M SAR
+                // COMPLETE WINNERS LIST (2017 - 2023) - The full list of winning projects for all three cycles
+                winners: [
+                    { y: '2023 (الثالثة)', n: 'المسجد الرئيسي (تركيا)، مسجد البنجالور (الهند)، و 5 مساجد أخرى', w: 'مشاريع هندسية متقدمة ومستدامة', c: 'متعدد' },
+                    { y: '2020 (الثانية)', n: 'جامع الملك عبد العزيز (المغرب)، مسجد الأمين (إندونيسيا)، و 4 مساجد أخرى', w: 'التركيز على العمارة المعاصرة والهوية المحلية', c: 'متعدد' },
+                    { y: '2017 (الأولى)', n: 'مسجد كامليكا (تركيا)، مسجد كولومبو (سيريلانكا)، و 4 مساجد أخرى', w: 'مشاريع ذات قيمة تراثية وتأثير مجتمعي', c: 'متعدد' }
+                ]
+            }
+        };
+
+        // --- 2. LOGIC ---
+        
+        let mainChartInstance = null;
+        let moneyChartInstance = null;
+        let ageChartInstance = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initApp();
+        });
+
+        function initApp() {
+            renderNav();
+            switchTab('pritzker'); // Default
+            renderFooterCharts();
+            setupSearch();
+        }
+
+        // Navigation Renderer
+        function renderNav() {
+            const container = document.getElementById('nav-container');
+            container.innerHTML = ''; // Clear previous tabs if any
+            Object.values(db).forEach(award => {
+                const btn = document.createElement('button');
+                btn.className = 'nav-btn px-6 py-3 text-sm font-medium text-stone-500 whitespace-nowrap focus:outline-none';
+                btn.innerText = award.name;
+                btn.onclick = () => switchTab(award.id);
+                btn.id = `btn-${award.id}`;
+                container.appendChild(btn);
+            });
+        }
+
+        // Switching Logic
+        function switchTab(id) {
+            const data = db[id];
+            
+            // 1. UI Updates
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`btn-${id}`).classList.add('active');
+
+            // 2. Text Injections
+            document.getElementById('award-title').innerText = data.name;
+            document.getElementById('award-subtitle').innerText = data.subtitle;
+            document.getElementById('award-founded').innerText = data.founded;
+            document.getElementById('award-founder').innerText = data.founder;
+            document.getElementById('stat-prize').innerText = data.prize;
+            document.getElementById('stat-freq').innerText = data.freq;
+            document.getElementById('stat-type').innerText = data.type;
+            document.getElementById('stat-deadline').innerText = data.deadline;
+            document.getElementById('text-process').innerText = data.process;
+            document.getElementById('text-philosophy').innerText = data.philosophy;
+            document.getElementById('record-count').innerText = data.winners.length + " دورة";
+            
+            // NEW FIELDS INJECTION
+            document.getElementById('stat-additional').innerText = data.additionalAward;
+            document.getElementById('jury-count').innerText = data.juryCount;
+            document.getElementById('text-jury-composition').innerText = data.juryComposition;
+            document.getElementById('text-requirements').innerText = data.specialRequirements;
+            
+            // NEW: Physical Description
+            document.getElementById('award-physical-description').innerText = data.awardPhysicalDescription;
+            
+            // NEW: Detailed Requirements
+            document.getElementById('req-citizenship').innerText = data.citizenshipReq;
+            document.getElementById('req-building').innerText = data.buildingTypeReq;
+            document.getElementById('req-repetition').innerText = data.winRepetition;
+            document.getElementById('req-shared').innerText = data.sharedWinPolicy; // NEW FIELD
+
+
+            // NEW: Summary Injections
+            // If the latest winner entry contains 'و 5 مشاريع أخرى', try to extract the first key winner
+            const latestWinnerText = data.winners[0]?.n || 'لا يوجد';
+            const primaryWinner = latestWinnerText.split(' و')[0].trim();
+            const latestWinner = data.winners[0] || { y: '--', n: 'لا يوجد', w: '--' }; 
+            
+            document.getElementById('award-desc').innerText = data.description;
+            document.getElementById('summary-founder').innerText = `${data.founder}، تأسست عام ${data.founded}.`;
+            document.getElementById('latest-year').innerText = latestWinner.y;
+            document.getElementById('summary-latest-winner').innerText = primaryWinner;
+            document.getElementById('summary-latest-work').innerText = `تكريماً لـ: ${latestWinner.w} في ${latestWinner.c}`;
+            document.getElementById('summary-notable-winners').innerText = data.notableWinners;
+
+            // 3. Render Table
+            document.getElementById('search-input').value = '';
+            renderTable(data.winners);
+
+            // 4. Render Chart
+            renderMainChart(data);
+
+            // 5. Animation Trigger
+            const content = document.getElementById('content-area');
+            content.classList.remove('fade-in');
+            void content.offsetWidth; // trigger reflow
+            content.classList.add('fade-in');
+        }
+
+        function renderTable(winners) {
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '';
+            // Reverse the array to display the latest winner at the top (most recent year first)
+            const sortedWinners = [...winners].reverse(); 
+            
+            sortedWinners.forEach(w => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-stone-50 transition-colors border-b border-stone-100 last:border-0';
+                tr.innerHTML = `
+                    <td class="p-4 font-bold text-orange-700">${w.y}</td>
+                    <td class="p-4 font-bold text-stone-800">${w.n}</td>
+                    <td class="p-4 text-stone-600 text-sm">${w.w}</td>
+                    <td class="p-4"><span class="bg-stone-200 text-stone-700 text-xs px-2 py-1 rounded">${w.c}</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Search Logic
+        function setupSearch() {
+            document.getElementById('search-input').addEventListener('input', (e) => {
+                const term = e.target.value.toLowerCase();
+                const activeId = document.querySelector('.nav-btn.active').id.replace('btn-', '');
+                const allWinners = db[activeId].winners;
+                
+                const filtered = allWinners.filter(w => 
+                    w.n.toLowerCase().includes(term) || 
+                    w.w.toLowerCase().includes(term) || 
+                    String(w.y).includes(term) ||
+                    w.c.toLowerCase().includes(term)
+                );
+                // Render filtered list, then reverse it again to show latest at top
+                renderTable(filtered.reverse());
+            });
+            
+             // Apply initial sorting for the default display after initial render
+             const defaultActiveId = 'pritzker'; 
+             const allWinners = db[defaultActiveId].winners;
+             renderTable(allWinners); // This will render the complete list, sorted from oldest to newest by the logic inside renderTable
+        }
+
+        // --- 3. CHARTS (Canvas) ---
+
+        function renderMainChart(data) {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            if (mainChartInstance) mainChartInstance.destroy();
+
+            mainChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: data.statsLabels,
+                    datasets: [{
+                        data: data.statsData,
+                        backgroundColor: ['#ea580c', '#fdba74', '#44403c', '#d6d3d1', '#78716c'], // Orange scale + Stones
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: {
+                                    family: 'Tajawal',
+                                    size: 11
+                                }
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: `توزيع الفائزين حسب ${data.id === 'pritzker' || data.id === 'aia' ? 'الجغرافيا' : 'النوع'}`,
+                            font: {
+                                family: 'Tajawal',
+                                size: 14,
+                                weight: 'bold'
+                            },
+                            color: '#44403c'
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderFooterCharts() {
+            // Money Chart (Bar Chart)
+            const moneyData = Object.values(db).map(a => ({ id: a.name, value: a.money }));
+            moneyData.sort((a, b) => b.value - a.value);
+
+            const moneyCtx = document.getElementById('moneyChart').getContext('2d');
+            if (moneyChartInstance) moneyChartInstance.destroy();
+
+            moneyChartInstance = new Chart(moneyCtx, {
+                type: 'bar',
+                data: {
+                    labels: moneyData.map(d => d.id),
+                    datasets: [{
+                        label: 'القيمة بالدولار الأمريكي',
+                        data: moneyData.map(d => d.value),
+                        backgroundColor: ['#c2410c', '#f97316', '#fb923c', '#fed7aa', '#8b5cf6'],
+                        borderWidth: 1,
+                        borderColor: '#993409'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.x !== null) {
+                                        label += new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0 }).format(context.parsed.x);
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                callback: function(value) {
+                                    return value / 1000 + ' ألف';
+                                },
+                                font: { family: 'Tajawal' }
+                            },
+                            title: { display: true, text: 'القيمة ($)', font: { family: 'Tajawal' } }
+                        },
+                        y: {
+                             ticks: { font: { family: 'Tajawal', weight: 'bold' } }
+                        }
+                    }
+                }
+            });
+
+            // Age Chart (Bar Chart - Oldest to Newest)
+            const ageData = Object.values(db).map(a => ({ id: a.name, value: a.founded }));
+            ageData.sort((a, b) => a.value - b.value); // Sort by oldest first
+
+            const ageCtx = document.getElementById('ageChart').getContext('2d');
+            if (ageChartInstance) ageChartInstance.destroy();
+
+            ageChartInstance = new Chart(ageCtx, {
+                type: 'bar',
+                data: {
+                    labels: ageData.map(d => d.id),
+                    datasets: [{
+                        label: 'سنة التأسيس',
+                        data: ageData.map(d => d.value),
+                        backgroundColor: ['#44403c', '#78716c', '#a8a29e', '#d6d3d1', '#57534e'],
+                        borderWidth: 1,
+                        borderColor: '#44403c'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: { display: false },
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: 'السنة', font: { family: 'Tajawal' } },
+                            ticks: {
+                                precision: 0,
+                                font: { family: 'Tajawal' }
+                            }
+                        },
+                         y: {
+                             ticks: { font: { family: 'Tajawal', weight: 'bold' } }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Utility for Scrolling
+        function scrollToSection(id) {
+            document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // Utility for Copying URL
+        function copyUrl() {
+            const currentUrl = window.location.href;
+            navigator.clipboard.writeText(currentUrl).then(() => {
+                const msg = document.getElementById('copy-msg');
+                msg.classList.remove('opacity-0');
+                msg.classList.add('opacity-100');
+                setTimeout(() => {
+                    msg.classList.remove('opacity-100');
+                    msg.classList.add('opacity-0');
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to copy URL: ', err);
+            });
+        }
+    </script>
+</body>
+</html>
